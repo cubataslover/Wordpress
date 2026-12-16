@@ -4,7 +4,7 @@ metadata:
   name: pv-mysql
 spec:
   capacity:
-    storage: 50Gi
+    storage: 10Gi
   accessModes:
     - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain
@@ -22,7 +22,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 50Gi
+      storage: 10Gi
   volumeName: pv-mysql
 ---
 apiVersion: v1
@@ -31,7 +31,7 @@ metadata:
   name: pv-wordpress
 spec:
   capacity:
-    storage: 100Gi
+    storage: 10Gi
   accessModes:
     - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain
@@ -49,7 +49,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 100Gi
+      storage: 10Gi
   volumeName: pv-wordpress
 ---
 apiVersion: apps/v1
@@ -146,24 +146,3 @@ spec:
               value: wordpress
           volumeMounts:
             - name: wordpress
-              mountPath: /var/www/html
-      volumes:
-        - name: wordpress
-          persistentVolumeClaim:
-            claimName: wordpress
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: wordpress
-  namespace: default
-  labels:
-    app.kubernetes.io/name: wordpress
-spec:
-  type: ClusterIP
-  selector:
-    app.kubernetes.io/name: wordpress
-  ports:
-    - name: http
-      port: 80
-      targetPort: 80
