@@ -8,6 +8,7 @@ spec:
   accessModes:
     - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
   hostPath:
     path: /mnt/k8s-data/mysql
     type: DirectoryOrCreate
@@ -20,6 +21,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  storageClassName: manual
   resources:
     requests:
       storage: 10Gi
@@ -35,6 +37,7 @@ spec:
   accessModes:
     - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
   hostPath:
     path: /mnt/k8s-data/wordpress
     type: DirectoryOrCreate
@@ -47,6 +50,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  storageClassName: manual
   resources:
     requests:
       storage: 10Gi
@@ -129,6 +133,26 @@ spec:
       labels:
         app.kubernetes.io/name: wordpress
     spec:
+      initContainers:
+        - name: wait-for-mysql
+          image: mysql:8.4
+          env:
+            - name: MYSQL_HOST
+              value: mysql
+            - name: MYSQL_PORT
+              value: "3306"
+            - name: MYSQL_USER
+              value: wordpress
+            - name: MYSQL_PASSWORD
+              value: contrasenasegura
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              until mysqladmin ping -h "$MYSQL_HOST" -P "$MYSQL_PORT" -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --silent; do
+                sleep 2
+              done
       containers:
         - name: wordpress
           image: wordpress:7.2.0
@@ -146,3 +170,25 @@ spec:
               value: wordpress
           volumeMounts:
             - name: wordpress
+              mountPath: /var/www/html
+      volumes:
+        - name: wordpress
+          persistentVolumeClaim:
+            claimName: wordpress
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wordpress
+  namespace: default
+  labels:
+    app.kubernetes.io/name: wordpress
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: wordpress
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      nodePort: 30081
